@@ -468,6 +468,8 @@ flowchart LR
 - `DATABASE_URL` (pooled, prin PgBouncer) e ce folosește aplicația la runtime;
   `DIRECT_URL` (unpooled) e necesar lui `prisma migrate`, fiindcă DDL-ul cere o
   sesiune reală;
+- `APP_ORIGIN` e originea din care se construiește linkul din emailul de
+  resetare; fără el linkul arată spre `http://localhost:3000`;
 - `RESEND_API_KEY` (și opțional `RESEND_FROM`) pentru emailurile de resetare;
   fără el aplicația funcționează, doar că linkul nu pleacă;
 - paginile sunt oricum dinamice, deci `next build` nu deschide conexiune la DB;
