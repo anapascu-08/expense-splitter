@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
-import { logout } from "@/app/auth-actions";
+import { isDemoEmail } from "@/lib/demo";
+import { leaveDemo, logout } from "@/app/auth-actions";
 import { ThemeToggle } from "@/app/theme-toggle";
 
 export async function SiteHeader() {
@@ -68,6 +69,21 @@ export async function SiteHeader() {
           )}
         </div>
       </div>
+      {user && isDemoEmail(user.email) && (
+        <div className="border-t border-gray-200 bg-indigo-50 text-sm text-indigo-950 dark:border-gray-800 dark:bg-indigo-950 dark:text-indigo-100">
+          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-2 lg:max-w-6xl">
+            <p>Ești în demo: datele sunt temporare.</p>
+            <form action={leaveDemo} className="shrink-0">
+              <button
+                type="submit"
+                className="font-medium underline underline-offset-2"
+              >
+                Creează cont
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
