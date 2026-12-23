@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { createGroup } from "./actions";
+import { Landing } from "@/app/landing";
 import { SubmitButton } from "@/app/submit-button";
 import { FeedbackForm } from "@/app/feedback-form";
 import { CURRENCY_CODES, DEFAULT_CURRENCY } from "@/lib/currencies";
 
 export default async function HomePage() {
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) return <Landing />;
+
   const groups = await prisma.group.findMany({
     where: { groupMembers: { some: { userId: user.id } } },
     orderBy: { createdAt: "desc" },

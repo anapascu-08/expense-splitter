@@ -318,3 +318,29 @@ Rundă de curățenie peste UI-ul din Fazele 5–6, tot fără librării noi.
   puțin mai închis; componentă `BackLink` unică (text mai mare + icon săgeată)
   pe toate link-urile „înapoi"; chevron custom pe `<select>`; focus trap în
   `ConfirmButton`.
+
+### Faza 8 — Pagină de prezentare & demo fără cont ✅
+
+Un vizitator neautentificat nu mai dă direct de `requireUser()` pe `/`; vede o
+pagină de prezentare cu un preview viu al calculului de solduri.
+
+- ✅ **Landing page** (`src/app/landing.tsx`) pentru vizitatorii delogați pe
+  `/` — titlu, explicație pe scurt, și un card cu decontarea calculată de
+  `computeBalances`/`computeSettlement` peste un fixture fix (`src/lib/demo.ts`
+  `DEMO`/`demoLedger`), ca să arate motorul real, nu un mockup static.
+- ✅ **„Încearcă demo"** (`startDemo` în `auth-actions.ts`) — creează pe loc un
+  cont + grup temporar precompletat (5 cheltuieli acoperind toate modurile de
+  împărțire, o plată, o valută străină) și te loghează direct în grup, fără
+  formular. Un vizitator deja logat e redirecționat în loc să-și piardă sesiunea.
+  Buton disponibil pe landing și pe `/login`.
+- ✅ **Conturi demo izolate** — identificate după domeniul `@demo.invalid`
+  (rezervat prin RFC 2606, deci nicio adresă reală nu se poate suprapune);
+  `/register` refuză acest domeniu. Plafon `MAX_LIVE_DEMOS` (300) cât timp
+  pot exista simultan; peste prag, butonul întoarce eroare în loc să creeze.
+- ✅ **Purjare fără cron** — `purgeExpiredDemos()` rulează la fiecare pornire
+  de demo nouă și șterge (în ordinea `deleteGroup()`: plăți → cheltuieli →
+  membri → grup → cont) conturile demo mai vechi de `DEMO_TTL_MS` (24h), în
+  loturi de 50.
+- ✅ **Banner „Ești în demo"** în header cât timp ești pe un cont demo, cu
+  „Creează cont" care închide sesiunea demo și te duce la `/register` (altfel
+  pagina de register te-ar da afară, fiind deja logat).
