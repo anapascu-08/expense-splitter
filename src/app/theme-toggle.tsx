@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { THEME_COLOR } from "@/lib/theme";
 
 type Theme = "system" | "light" | "dark";
 
@@ -27,16 +28,22 @@ function apply(theme: Theme) {
     theme === "dark" ||
     (theme === "system" &&
       window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const resolved = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = resolved;
+  // Created by the inline script in layout.tsx.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", THEME_COLOR[resolved]);
 }
 
 // The stored choice is external mutable state; useSyncExternalStore keeps the
 // button label in step with it (and with the OS, while the choice is "system")
-// without a setState-in-effect.
+// without a setState-in-effect. The handler re-applies the theme too, so a
+// change made in another tab restyles this one, not just its label.
 function subscribe(onChange: () => void) {
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
   const handler = () => {
-    if (readStored() === "system") apply("system");
+    apply(readStored());
     onChange();
   };
   window.addEventListener("storage", handler);
