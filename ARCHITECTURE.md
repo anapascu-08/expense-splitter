@@ -64,7 +64,7 @@ auth.
 ```
 src/
   app/
-    layout.tsx              # root layout: fonturi Geist, themeScript, metadata + viewport
+    layout.tsx              # root layout: fonturi Geist, themeScript, metadata
     page.tsx                # "/"                    — listă grupuri + creare grup
     login/ register/        # autentificare / cont nou
     forgot-password/        # cerere link de resetare
@@ -412,7 +412,10 @@ alegere manuală să poată depăși setarea sistemului:
   rezolvă alegerea salvată (`localStorage`, implicit `system`) în `light` sau
   `dark` — deci nu există flash;
 - `ThemeToggle` ciclează `system → light → dark` și se sincronizează cu
-  sistemul prin `useSyncExternalStore`;
+  sistemul și cu celelalte taburi prin `useSyncExternalStore`;
+- `<meta name="theme-color">` (bara browserului pe mobil) e creat de același
+  script și actualizat de `ThemeToggle`, deci urmează tema afișată, nu doar
+  setarea sistemului;
 - Tailwind e configurat cu `@custom-variant dark (&:where([data-theme="dark"], …))`,
   deci variantele `dark:` urmăresc atributul;
 - `color-scheme` e îngustat per temă rezolvată, ca popup-urile native de
