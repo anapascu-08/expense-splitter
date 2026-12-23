@@ -358,7 +358,10 @@ Note pe model:
   `Member.userId` și `*.createdById` sunt `SetNull`.
 - `Member.archivedAt` e alternativa la ștergere: istoricul rămâne intact, dar
   membrul dispare din pickere și din lista de solduri. Permis doar la sold
-  net exact zero, altfel ar ascunde o datorie vie.
+  net exact zero, altfel ar ascunde o datorie vie. Dacă o cheltuială sau o
+  plată veche e modificată ulterior și soldul lui se redeschide, cardul
+  „Solduri" avertizează (`partitionBalances`) și trimite owner-ul la
+  dezarhivare.
 
 ## Logica de calcul (`src/lib/balances.ts`)
 
