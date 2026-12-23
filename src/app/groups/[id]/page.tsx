@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireGroupAccess } from "@/lib/access";
 import { CopyButton } from "@/app/copy-button";
-import { computeBalances, computeSettlement } from "@/lib/balances";
+import {
+  computeBalances,
+  computeSettlement,
+  partitionBalances,
+} from "@/lib/balances";
 import { baniToInput, formatMoney, convertToBase } from "@/lib/money";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { toDative } from "@/lib/romanian";
@@ -91,7 +95,13 @@ export default async function GroupPage({
     ...e,
     amount: convertToBase(e.amount, e.rateMicros),
   }));
-  const balances = computeBalances(activeMembers, expensesInBase, group.payments);
+  // Archiving needs a zero net, but editing or deleting an old expense/payment
+  // can reopen it. The active nets then no longer sum to zero and the settlement
+  // is incomplete, so the balances card warns about whoever is hidden.
+  const { active: balances, hidden: hiddenBalances } = partitionBalances(
+    computeBalances(group.members, expensesInBase, group.payments),
+    new Set(archivedMembers.map((m) => m.id))
+  );
   const settlement = computeSettlement(balances);
   const netByMember = new Map(balances.map((b) => [b.memberId, b.net]));
 
@@ -514,6 +524,32 @@ export default async function GroupPage({
                   </li>
                 ))}
               </ul>
+            )}
+
+            {hiddenBalances.length > 0 && (
+              <div
+                role="status"
+                className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+              >
+                <p className="font-medium">Soldurile nu se închid</p>
+                <ul className="flex flex-col gap-1">
+                  {hiddenBalances.map((b) => (
+                    <li key={b.memberId}>
+                      <span className="font-medium">{b.name}</span> (arhivat):{" "}
+                      {b.net > 0 ? "i se datorează" : "datorează"}{" "}
+                      {formatMoney(Math.abs(b.net), base)}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {settlement.length > 0
+                    ? "Decontarea de mai jos nu include sumele acestea. "
+                    : "Sumele acestea nu apar în decontare. "}
+                  {isOwner
+                    ? "Ca să le poți deconta, apasă „Dezarhivează” în lista „Arhivați” de la „Membri”."
+                    : "Doar owner-ul grupului poate dezarhiva, ca să fie decontate."}
+                </p>
+              </div>
             )}
 
             {settlement.length > 0 && (

@@ -99,6 +99,20 @@ export function computeBalances(
   });
 }
 
+// Split balances computed over *all* members into the active ones (shown and
+// settled) and the archived ones that still carry a non-zero net. While `hidden`
+// is empty the active nets sum to zero; otherwise any settlement computed from
+// `active` alone is incomplete.
+export function partitionBalances(
+  balances: MemberBalance[],
+  archivedIds: ReadonlySet<string>
+): { active: MemberBalance[]; hidden: MemberBalance[] } {
+  return {
+    active: balances.filter((b) => !archivedIds.has(b.memberId)),
+    hidden: balances.filter((b) => archivedIds.has(b.memberId) && b.net !== 0),
+  };
+}
+
 // Greedy settle-up: repeatedly match the largest debtor with the largest creditor.
 export function computeSettlement(balances: MemberBalance[]): Transfer[] {
   const debtors = balances

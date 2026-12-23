@@ -3,6 +3,7 @@ import {
   splitAmount,
   computeBalances,
   computeSettlement,
+  partitionBalances,
   type ExpenseForBalance,
   type MemberBalance,
 } from "@/lib/balances";
@@ -120,6 +121,57 @@ describe("computeBalances", () => {
     ];
     const balances = computeBalances(members, expenses);
     expect(balances.reduce((s, b) => s + b.net, 0)).toBe(0);
+  });
+});
+
+describe("partitionBalances", () => {
+  const expense: ExpenseForBalance = {
+    amount: 100,
+    paidById: "a",
+    participants: [
+      { memberId: "a", weight: 1 },
+      { memberId: "b", weight: 1 },
+    ],
+  };
+  const payment = { amount: 50, fromId: "b", toId: "a" };
+  const archivedBob = new Set(["b"]);
+
+  it("hides nothing while the archived member is settled", () => {
+    const { active, hidden } = partitionBalances(
+      computeBalances(members, [expense], [payment]),
+      archivedBob
+    );
+    expect(active.map((b) => b.memberId)).toEqual(["a"]);
+    expect(hidden).toEqual([]);
+  });
+
+  it("reports an archived member whose balance was reopened", () => {
+    // The expense was deleted after Bob paid his share and got archived.
+    const { active, hidden } = partitionBalances(
+      computeBalances(members, [], [payment]),
+      archivedBob
+    );
+    expect(active.map((b) => b.net)).toEqual([-50]);
+    expect(hidden.map((b) => [b.memberId, b.net])).toEqual([["b", 50]]);
+  });
+
+  it("reports archived members even when their nets cancel out", () => {
+    // The active nets sum to zero here, so checking that sum would miss it.
+    const { active, hidden } = partitionBalances(
+      computeBalances([...members, { id: "c", name: "Cip" }], [], [payment]),
+      new Set(["a", "b"])
+    );
+    expect(active.map((b) => b.net)).toEqual([0]);
+    expect(hidden.map((b) => b.net)).toEqual([-50, 50]);
+  });
+
+  it("leaves active members with open balances alone", () => {
+    const { active, hidden } = partitionBalances(
+      computeBalances(members, [expense]),
+      new Set()
+    );
+    expect(active.map((b) => b.net)).toEqual([50, -50]);
+    expect(hidden).toEqual([]);
   });
 });
 
