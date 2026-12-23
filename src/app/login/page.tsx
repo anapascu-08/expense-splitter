@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { inviteContext } from "@/lib/invite";
 import { login } from "@/app/auth-actions";
 import { AuthForm } from "@/app/auth-form";
+import { DemoButton } from "@/app/demo-button";
 
 export default async function LoginPage({
   searchParams,
@@ -32,6 +33,14 @@ export default async function LoginPage({
         </p>
       </header>
       <AuthForm mode="login" action={login} next={next} />
+      {!next && (
+        <div className="flex flex-col gap-3 border-t border-border pt-6">
+          <p className="text-sm text-muted">
+            Vrei doar să vezi cum arată? Nu ai nevoie de cont.
+          </p>
+          <DemoButton />
+        </div>
+      )}
     </main>
   );
 }

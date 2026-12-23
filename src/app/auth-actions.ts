@@ -10,7 +10,9 @@ import {
   destroySession,
   createPasswordResetToken,
   consumePasswordResetToken,
+  getCurrentUser,
 } from "@/lib/auth";
+import { createDemo, isDemoEmail, purgeExpiredDemos } from "@/lib/demo";
 import { buildPasswordResetEmail, sendEmail } from "@/lib/email";
 import { safeNext } from "@/lib/safe-next";
 import type { FormState } from "@/app/form-state";
@@ -32,7 +34,8 @@ export async function register(
   const password = String(formData.get("password") ?? "");
 
   if (!name) return { error: "Numele e obligatoriu.", field: "name" };
-  if (!EMAIL_RE.test(email))
+  // The demo domain is refused too: accounts on it are purged after a day.
+  if (!EMAIL_RE.test(email) || isDemoEmail(email))
     return { error: "Email invalid.", field: "email" };
   if (password.length < 8)
     return {
@@ -90,6 +93,44 @@ export async function login(
 export async function logout(): Promise<void> {
   await destroySession();
   redirect("/login");
+}
+
+// --- Demo ------------------------------------------------------------------
+
+export async function startDemo(): Promise<FormState> {
+  // Never swap a signed-in visitor's session for a demo one.
+  if (await getCurrentUser()) redirect("/");
+
+  try {
+    await purgeExpiredDemos();
+  } catch (err) {
+    // Cleanup is best effort; the next demo retries it.
+    console.error("Failed to purge expired demos:", err);
+  }
+
+  let demo: Awaited<ReturnType<typeof createDemo>>;
+  try {
+    demo = await createDemo();
+    if (demo) await createSession(demo.userId);
+  } catch (err) {
+    // Usually the database being unreachable. Keep the visitor on the page
+    // with a message next to the button instead of the generic error screen.
+    console.error("Failed to start demo:", err);
+    return {
+      error: "Demo-ul nu a putut porni. Încearcă din nou în câteva momente.",
+    };
+  }
+  if (!demo)
+    return {
+      error: "Prea multe demo-uri pornite acum. Încearcă din nou mai târziu.",
+    };
+  redirect(`/groups/${demo.groupId}`);
+}
+
+// /register bounces anyone who is signed in, so leave the demo account first.
+export async function leaveDemo(): Promise<void> {
+  await destroySession();
+  redirect("/register");
 }
 
 // --- Password reset --------------------------------------------------------
